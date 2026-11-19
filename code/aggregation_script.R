@@ -6,6 +6,7 @@ if(!file.exists('process_results.R')){
 }
 
 source('process_results.R')
+source('evppifunctions.R')
 
 topresults <- readRDS('results/topresults.Rds')
 reslist <- readRDS('results/reslist.Rds')
@@ -164,34 +165,40 @@ get_gpd_params <- function(smps, threshold){
   if(use_evir){
     # fp <- gpd(smps, threshold=threshold, method = "pwm")
     # fp <- gpd(smps, threshold=threshold, method = "ml")
-    tryCatch(
+    par <- tryCatch(
       #try to do this
       {
         fp <- gpd(smps, threshold=threshold, method = "ml")
         sigmau <- fp$par.ests[['beta']] # 
         xi <-  fp$par.ests[['xi']] # 
+        c(xi,sigmau)
       },
       #if an error occurs, tell me the error
       error=function(e) {
-        message('An Error Occurred')
-        print('using pwm')
+        # message('An Error Occurred')
+        # print('using pwm')
         fp <- gpd(smps, threshold=threshold, method = "pwm")
         sigmau <- fp$par.ests[['beta']] # 
         xi <-  fp$par.ests[['xi']] # 
+        c(xi,sigmau)
       },
       #if a warning occurs, tell me the warning
       warning=function(w) {
         # message('A Warning Occurred')
-        # print(w)
-        # return(NA)
+        fp <- gpd(smps, threshold=threshold, method = "pwm")
+        sigmau <- fp$par.ests[['beta']] # 
+        xi <-  fp$par.ests[['xi']] # 
+        c(xi,sigmau)
       }
     )
   }else{
     fp <- fgpd(smps-threshold)
     sigmau <- fp$sigmau # 
     xi <-  fp$xi #
+    par <- c(xi,sigmau)
   }
-  c(xi,sigmau)
+  # print(par)
+  par
 }
 
 get_gpd_probs = function(smps, threshold, gpdparams){
@@ -240,7 +247,8 @@ exceedance_probs <- deathsx <- sam <- c()
 nrep <- 50
 mu_min = -1.35
 mu_max = -0.75
-set.seed(0)
+set.seed(1)
+prob_bulk = c()
 for(i in 1:nrep){
   mu <- 10^runif(1,mu_min,mu_max)
   datares <- xlsxdata[sample(1:nrow(xlsxdata),nrow(xlsxdata),replace=T),]
@@ -248,18 +256,18 @@ for(i in 1:nrep){
   sev_tail = severity[severity>mu]
   n_excess = length(sev_tail)
   prob_tail = n_excess/nyears
-  prob_bulk <- 1 - prob_tail # here the "bulk" includes "no event" (because the denominator is nyears, not nevents)
   # print(i)
   fp <- get_gpd_params(sev_tail, mu) # fgpd(newsample-mu)
   deathspermilex <- 10^seq(log10(mu),2,by=.1)
+  prob_bulk <- c(prob_bulk, rep(1 - prob_tail,each=length(deathspermilex))) # here the "bulk" includes "no event" (because the denominator is nyears, not nevents)
   sam <- c(sam,rep(i,each=length(deathspermilex)))
   deathsx <- c(deathsx, deathspermilex)
   # exceedance_probs <- c(exceedance_probs,pgpd(deathspermilex-mu,xi=fp$xi,sigmau=fp$sigmau))
   exceedance_probs <- c(exceedance_probs,get_gpd_probs(deathspermilex, mu, fp) )
 }
 
-p <- ggplot(data.frame(y=exceedance_probs,x=deathsx,sam=sam)) + 
-  geom_line(aes(x=x,y=1-(prob_bulk+(1-prob_bulk)*y),group=sam),linewidth=1,colour='grey',alpha=.5)  +
+p <- ggplot(data.frame(y=1-(prob_bulk+(1-prob_bulk)*exceedance_probs),x=deathsx,sam=sam)) + 
+  geom_line(aes(x=x,y=y,group=sam),linewidth=1,colour='grey',alpha=.5)  +
   scale_x_log10(labels=label_log(digits=1)) +
   scale_y_log10(labels=label_log(digits=1)) +
   theme_bw(base_size=16) +
@@ -273,7 +281,8 @@ ggsave(p,filename='results/bootstrapmarani.png',width=6,height=5)
 ## function to get expected values based on exceedance probabilities
 get_ep <- function(vals,deathorder,probs){
   orderedvals <- vals[deathorder]
-  expval <- sum(-diff(probs)*orderedvals[-1])+probs[1]*orderedvals[1]
+  expval <- sum(-diff(probs)*head(orderedvals, -1)) + tail(probs, 1) * tail(orderedvals, 1) 
+  #orderedvals[-1])+probs[1]*orderedvals[1]
   expval
 }
 
@@ -301,13 +310,13 @@ for(bau_scen in 1:nbscens){
     mu <- 10^runif(1,mu_min,mu_max)
     datares <- xlsxdata[sample(1:nrow(xlsxdata),nrow(xlsxdata),replace=T),]
     
-    if('SARS'%in%subset(datares,deaths>mu&yearstart>1930)$Disease){
+    if('SARS'%in%subset(datares,deaths>mu/pop*1000&yearstart>1930)$Disease){
       setorder(datares,yearstart)
       testdata = copy(datares)
     }else{
       testdata = copy(xlsxdata)
     }
-    mod <- nnet::multinom(Disease=='SARS' ~ yearstart, subset(testdata,deaths>mu&yearstart>1930),trace=F)
+    mod <- nnet::multinom(Disease=='SARS' ~ yearstart, subset(testdata,deaths>mu/pop*1000&yearstart>1930),trace=F)
     fittab <- fitted(mod)
     # psars[i] = c(tail(fittab[,colnames(fittab)=='SARS'],1))
     sarsprobs = c(tail(fittab[,1],1))
@@ -451,23 +460,28 @@ for(bau_scen in 1:nbscens){
       scenocosts = cost_diffs[[1]][,i]/1e3 # billions
       scenacosts = cost_diffs[[2]][,i]/1e3 # billions
       scenrespcosts = cost_diffs[[3]][,i] # millions
-      # multiply LIR by expected number of events in timehor years; add response costs, as % GDP, multiplied by expected number of events in th years
+      # LIR is per year, so translate per-event cost to per-year cost:
+      respcostpcGDP = scenrespcosts / gdp2025 * 100
+      discountingweight = discountedth / timehor
+      eventsperyear = expNevents / timehor
+      # multiply LIR by timehor years; add response costs, as % GDP, multiplied by expected number of events in timehor years, weighted by discounting
+      # multiplication happens later so divide costs by timehor before adding to LIR
       expvalplot$LIRplus[expvalplot$to==costscens[i]] = expvals$LIR[expvals$to==costscens[i]] - 
-        scenrespcosts / gdp2025 * 100 * expNevents * discountedth / timehor
-      print(summary(scenrespcosts / gdp2025 * 100 * expNevents * discountedth))
+        respcostpcGDP * eventsperyear * discountingweight
+      print(summary(respcostpcGDP * expNevents * discountedth))
       # one-time cost plus annual costs, discounted over time horizon
       qs = quantile(scenocosts + scenacosts * discountedth, c(1,3)/4)
       alllq[i] = qs[1]
       alluq[i] = qs[2]
       costlist$Upfront[[i]] <- scenocosts
       costlist$Annual[[i]] <- scenacosts * discountedth
-      costlist$Response[[i]] <- scenrespcosts / gdp2025 * 100 * expNevents * discountedth
+      costlist$Response[[i]] <- respcostpcGDP * expNevents * discountingweight
       # costlist$`Annual (real)`[[i]] <- scenacosts
-      # costlist$`Response (real, per pandemic)`[[i]] <- scenrespcosts / gdp2025 * 100 
+      # costlist$`Response (real, per pandemic)`[[i]] <- respcostpcGDP 
       # test
       x = expvalplot$LIRplus[expvalplot$to==costscens[i]] * timehor
       # PLUS the response cost, times the expected number of pandemics in the time horizon, averaging over the time it likely arrives, discounting later times
-      y = scenocosts + scenacosts * discountedth #+ scenrespcosts * expNevents * discountedth / timehor
+      y = scenocosts + scenacosts * discountedth #+ scenrespcosts * expNevents * discountingweight
       segs = rbind(segs, cbind(get_pcs(data.frame(x=x,y=y)),scenario=i))
     }
     
