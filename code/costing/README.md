@@ -82,19 +82,19 @@ country income level.
 | $T_2^{(n)}$ | cost_2_inex | R&D cost, Phase 2, inexperienced manufacturer; USD | Inverse Gaussian | 17124622, 35918793 | Gouglas et al. (2018) |
 | $T_3^{(e)}$ | cost_3_ex | R&D cost, Phase 3, experienced manufacturer; USD | PearsonV | 1.3147, 51397313 | Gouglas et al. (2018) |
 | $T_4$ | cost_lic | Licensure cost, 2018; USD | Constant | 287750 | Gouglas et al. (2018) |
-| $\pi$ | inflation | Inflation (2018 t0 2025) | Constant | 0.28 | U.S. BLS (2025) |
-| $\omega$ | inex_weight | Share of manufacturers that are inexperienced | Constant | 0.923076923076923 | See Table <a href="#tab:inex">2.1</a> |
+| $\pi$ | inflation | Inflation (2018 t0 2025) | Constant | 0.28000000000000003 | U.S. BLS (2025) |
+| $\omega$ | inex_weight | Share of manufacturers that are inexperienced | Constant | 0.8571428571428571 | See Table <a href="#tab:inex">2.1</a> |
 | $r$ | discount | Discount rate | Uniform | 0.02, 0.06 | Glennerster et al. (2023) |
 | $A_4$ | bpsv_inv_res | Size of BPSV investigational reserve, doses | Constant | 100000 | Model choice |
-| $A_1$ | cost_bpsv_res | Annual BPSV reservation cost from recurrent cold chain storage, USD per dose | Constant | 0.00996360623461854 | Griffiths et al. (2021) |
-| $A_5$ | bpsv_res_upfront | BPSV reserve upfront cost for cold chain equipment, USD per dose | Constant | 0.113154621821165 | Griffiths et al. (2021) |
+| $A_1$ | cost_bpsv_res | Annual BPSV reservation cost from recurrent cold chain storage, USD per dose | Constant | 9.9636062346185397E-3 | Griffiths et al. (2021) |
+| $A_5$ | bpsv_res_upfront | BPSV reserve upfront cost for cold chain equipment, USD per dose | Constant | 0.11315462182116488 | Griffiths et al. (2021) |
 | $Y_{rep}$ | bpsv_replenishment | Years after which BPSV doses are to be replaced | Constant | 3 | World Health Organization (2019) |
-| $A_2$ | cost_capres | Advanced capacity reservation fee; USD per dose per year | Constant | 0.531692307692308 | Pfizer (2023) |
+| $A_2$ | cost_capres | Advanced capacity reservation fee; USD per dose per year | Constant | 0.53169230769230769 | Pfizer (2023) |
 | $A_3$ | hic_cap_res | Reserved capacity for HIC, billions | Constant | 0.5 | See Section <a href="#ssv-capacity-reservation">2.3</a> |
 | $S_U$ | cost_un | SSV procurement price, reactive capacity; USD per dose | Constant | 18.9392 | Linksbridge SPC (2025) |
 | $G$ | cost_cogs | Drug substance cost; USD per dose | Constant | 4.68 | Kazaz et al. (2021) |
 | $M_p$ | profit | Profit margin, fraction | Constant | 0.2 | U.S. Government Accountability Office (2017) |
-| $M_f$ | cost_ff | Fill/finish cost, fraction of COGS | Constant | 0.072 | Kis (2021) |
+| $M_f$ | cost_ff | Fill/finish cost, fraction of COGS | Constant | 7.1999999999999995E-2 | Kis (2021) |
 | $M_t$ | cost_travel | Cost to transport product, fraction of COGS | Constant | 0.1 | Gotham et al. (2019) |
 | $M_G$ | man_glo | Global annual manufacturing volume; billion doses | Constant | 15 | Linksbridge SPC (2025) |
 | $M_C$ | man_curr | Current annual manufacturing volume; billion doses | Constant | 9 | Linksbridge SPC (2025) |
@@ -217,7 +217,7 @@ The cost of each phase is $T_i$, a weighted average of costs of
 experienced ($T_i^{(e)}$) and inexperienced ($T_i^{(n)}$) manufacturers.
 Assuming that $N^{\text{(BPSV)}}=14$ candidates start in the preclinical
 phase (CEPI 2026), and two have prior experience with licensure (Table
-<a href="#tab:inex">2.1</a>), we take $\omega = 0.92$;
+<a href="#tab:inex">2.1</a>), we take $\omega = 0.86$;
 
 <!-- $$T_{i} = (1+\pi)(\omega T_i^{(n)} + (1-\omega)T_i^{(e)}).$$  -->
 
