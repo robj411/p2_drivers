@@ -733,7 +733,7 @@ get_bpsv_del_costs = function(bpsv_dose_delivery, cost_per_dose_mat){
     icthresh = DEL_COST_THRESHOLDS[il,]
     ildoses = bpsv_dose_delivery[[INCOMELEVELS[il]]]
     # bpsv_dose_delivery is a fraction of population
-    icdemand = max(ildoses)*POPS0[il] # DEMAND65[il] # DEMAND65[il]/sum(DEMAND65)*899000000 # 
+    icdemand = max(ildoses)*POPS0[il] # DEMAND65[il]/sum(DEMAND65)*899000000 # 
     cost_per_dose_il = cost_per_dose_mat[il,]
     firstcost = cost_per_dose_il[1]
     if(icdemand < icthresh[1]){
