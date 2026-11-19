@@ -27,6 +27,7 @@ library(rJava)
 library(prismatic)
 library(ggpubr)
 library(geomtextpath)
+library(latex2exp)
 
 # Sys.setenv(JAVA_HOME='C:\\Program Files\\Java\\jre1.8.0_503/') # for 64-bit version
 # Sys.setenv(JAVA_HOME='C:\\Program Files (x86)\\Java\\jre1.8.0_451/') # for 32-bit version
@@ -202,7 +203,7 @@ saveRDS(choicestab,paste0('results/choicestab.Rds'))
 
 epilibrary <- diffepilibrary <- list()
 diffepilibrary$LLMIC <- diffepilibrary$UMIC <- diffepilibrary$HIC <- epilibrary$LLMIC <- epilibrary$UMIC <- epilibrary$HIC <- list()
-for(sl in 1:nscen)
+for(sl in 1:nScen)
   for(j in names(epilibrary)){
     epilibrary[[j]][[sl]] = log(subset(topresults[[sl]],igroup==j)$Costpc)
     if(sl>1)
