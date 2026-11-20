@@ -310,16 +310,10 @@ for(bau_scen in 1:nbscens){
     mu <- 10^runif(1,mu_min,mu_max)
     datares <- xlsxdata[sample(1:nrow(xlsxdata),nrow(xlsxdata),replace=T),]
     
-    if('SARS'%in%subset(datares,deaths>mu/pop*1000&yearstart>1930)$Disease){
-      setorder(datares,yearstart)
-      testdata = copy(datares)
-    }else{
-      testdata = copy(xlsxdata)
-    }
-    mod <- nnet::multinom(Disease=='SARS' ~ yearstart, subset(testdata,deaths>mu/pop*1000&yearstart>1930),trace=F)
-    fittab <- fitted(mod)
-    # psars[i] = c(tail(fittab[,colnames(fittab)=='SARS'],1))
-    sarsprobs = c(tail(fittab[,1],1))
+    eligible <- subset(datares, deaths / pop * 1000 > mu & yearstart > 1930)
+    n_sars  <- sum(eligible$Disease == "SARS")
+    n_other <- nrow(eligible) - n_sars
+    sarsprobs <- rbeta(1, n_sars + 1, n_other + 1)
     # psars[i] = sarsprobs
     
     severity <- datares$deaths/datares$pop*1000
@@ -339,8 +333,10 @@ for(bau_scen in 1:nbscens){
     
     # apply to counterfactual (deaths per mil)
     exceedance_probs <- get_gpd_probs(deathspermil, mu, fp)*prob_tail + prob_bulk
-    if(any(is.na(exceedance_probs)))
+    if(any(is.na(exceedance_probs))){
+      if(any(deathspermil[is.na(exceedance_probs)]*1000<10)) print(i)
       exceedance_probs[is.na(exceedance_probs)] <- 1#distr::p(lnormdist)(deathspermil[is.na(exceedance_probs)])*prob_bulk
+    }
     yvals <- 1-exceedance_probs
     allyvals[[bau_scen]][,i] <- yvals
     
@@ -468,7 +464,7 @@ for(bau_scen in 1:nbscens){
       # multiplication happens later so divide costs by timehor before adding to LIR
       expvalplot$LIRplus[expvalplot$to==costscens[i]] = expvals$LIR[expvals$to==costscens[i]] - 
         respcostpcGDP * eventsperyear * discountingweight
-      print(summary(respcostpcGDP * expNevents * discountedth))
+      print(summary(respcostpcGDP * expNevents * discountingweight))
       # one-time cost plus annual costs, discounted over time horizon
       qs = quantile(scenocosts + scenacosts * discountedth, c(1,3)/4)
       alllq[i] = qs[1]
