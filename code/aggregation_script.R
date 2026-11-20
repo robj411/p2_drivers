@@ -329,15 +329,19 @@ for(bau_scen in 1:nbscens){
     sigmau <- fp[2] # 
     xi <-  fp[1] # 
     gpdparams <- rbind(gpdparams,c(sigmau,xi,mu,prob_bulk,sarsprobs))
-    cov_ex[i] <- (1-(prob_bulk+prob_tail*get_gpd_probs(samples_for_pgpd, mu, fp))) # apply to covid
     
     # apply to counterfactual (deaths per mil)
-    exceedance_probs <- get_gpd_probs(deathspermil, mu, fp)*prob_tail + prob_bulk
-    if(any(is.na(exceedance_probs))){
-      if(any(deathspermil[is.na(exceedance_probs)]*1000<10)) print(i)
-      exceedance_probs[is.na(exceedance_probs)] <- 1#distr::p(lnormdist)(deathspermil[is.na(exceedance_probs)])*prob_bulk
+    cov_p = get_gpd_probs(samples_for_pgpd, mu, fp)
+    cdf_vals <- get_gpd_probs(pmax(deathspermil, mu), mu, fp)
+    if (xi < 0) {
+      cdf_vals[deathspermil >= mu - sigmau / xi] <- 1
+      if(samples_for_pgpd >= mu - sigmau / xi) cov_p <- 1
     }
-    yvals <- 1-exceedance_probs
+    stopifnot(all(is.finite(c(cdf_vals,cov_p))), all(c(cdf_vals,cov_p) >= 0 & c(cdf_vals,cov_p) <= 1))
+    cov_ex[i] <- (1-(prob_bulk+prob_tail*cov_p)) # apply to covid
+    yvals <- prob_tail * (1 - cdf_vals)
+    
+    # yvals <- 1-exceedance_probs
     allyvals[[bau_scen]][,i] <- yvals
     
     # translate to return time
