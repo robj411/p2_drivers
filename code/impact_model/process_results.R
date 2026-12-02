@@ -251,19 +251,19 @@ groupnames2 = c(`Life expectancy`='yll_per_death',
 groupings2 = lapply(groupnames2,function(x) which(grepl(x,colnames(epilibrarypars[[1]]))))
 # lapply(groupings2,function(x)colnames(epilibrarypars[[1]])[x])
 
-pl = get_voi(outcomes, epilibrarypars, groupings, scenario_names)
+pl = get_voi(outcomes, epilibrarypars, groupings, scenario_names, secondylab='Income level')
 pl[[1]]
 ggsave(pl[[1]], filename='../../results/pathogenvoi.png',height=12,width=6)
 
-pl2 = get_voi(outcomes, epilibrarypars, groupings2, scenario_names)
+pl2 = get_voi(outcomes, epilibrarypars, groupings2, scenario_names, secondylab='Income level')
 pl2[[1]]
 ggsave(pl2[[1]], filename='../../results/countryvoi.png',height=12,width=6)
 
-pld = get_voi(diffoutcomes, epilibrarypars, groupings, scenario_names[-1])
+pld = get_voi(diffoutcomes, epilibrarypars, groupings, scenario_names[-1], secondylab='Income level')
 pld[[1]]
 ggsave(pld[[1]], filename='../../results/pathogenvoidiff.png',height=12,width=6)
 
-pl2d = get_voi(diffoutcomes, epilibrarypars, groupings2, scenario_names[-1])
+pl2d = get_voi(diffoutcomes, epilibrarypars, groupings2, scenario_names[-1], secondylab='Income level')
 pl2d[[1]]
 ggsave(pl2d[[1]], filename='../../results/countryvoidiff.png',height=12,width=6)
 

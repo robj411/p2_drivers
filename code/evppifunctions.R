@@ -62,7 +62,7 @@ evppifit <- function (outputs, inputs, pars = NULL, method = NULL, nsim = NULL,
 }
 
 
-get_voi = function(outcomes, parameterdf, groupings, scenlabs){
+get_voi = function(outcomes, parameterdf, groupings, scenlabs, secondylab='Outcomes'){
   ydim1 = ncol(outcomes[[1]])
   matchpar = ifelse(class(parameterdf)=='list',T,F)
   voi <- matrix(NA,length(outcomes)*ydim1, length(groupings))
@@ -86,7 +86,7 @@ get_voi = function(outcomes, parameterdf, groupings, scenlabs){
     scale_fill_gradient(low = "azure1", high = "darkslategray", na.value = 'white') +
     scale_y_continuous(breaks=1:nrow(voi),labels=rep(scenlabs,length(outcomes)), expand=c(0,0),
                        sec.axis = sec_axis(~ ., breaks = ydim1*c(1:length(outcomes))-3, 
-                                           labels = TeX(names(outcomes)),name='Outcomes')) +
+                                           labels = TeX(names(outcomes)),name=secondylab)) +
     theme_bw(base_size=15) +
     theme(axis.text.y.right = element_text(angle=-90,hjust=.2),
           axis.text.x = element_text(angle=-45,hjust=0,vjust=0.5),
