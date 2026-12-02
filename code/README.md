@@ -1,5 +1,3 @@
-# Code
-
 This directory contains the code for *Costs and impacts of vaccine preparedness investments for SARS-X pandemics*.
 
 Each model has its own README describing its assumptions, equations and parameters:
