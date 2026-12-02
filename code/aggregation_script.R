@@ -1,17 +1,19 @@
 
 ## start / load #####################################
 
-if(!file.exists('process_results.R')){
+if(!file.exists('evppifunctions.R')){
   setwd(getSrcDirectory(function(){})[1])
 }
 
-source('process_results.R')
 source('evppifunctions.R')
+setwd('impact_model')
+source('process_results.R')
+setwd('..')
 
-topresults <- readRDS('results/topresults.Rds')
-reslist <- readRDS('results/reslist.Rds')
-alldiffs <- readRDS('results/alldiffs.Rds')
-vsl_gdp <- readRDS('results/vsl_gdp.Rds')
+topresults <- readRDS('temp_results/topresults.Rds')
+reslist <- readRDS('temp_results/reslist.Rds')
+alldiffs <- readRDS('temp_results/alldiffs.Rds')
+vsl_gdp <- readRDS('temp_results/vsl_gdp.Rds')
 vsls <- vsl_gdp$vsls
 gdps <- vsl_gdp$gdps
 
@@ -225,16 +227,12 @@ p <- ggplot() + geom_point(aes(x=severity,y=1-(prob_bulk+(1-prob_bulk)*exceedanc
 deathspermil <- lapply(deathsamples,function(x) sort(rowSums(x)/(50*1e6*ncountries)*1e3,decreasing=F))
 exceedance_probs <- lapply(deathspermil,function(x) get_gpd_probs(x,mu,gpdparams))#get_gpd_params(x,mu)))
 yvals <- lapply(exceedance_probs,function(x) 1-(prob_bulk+(1-prob_bulk)*x))
-# deaths per thousand people
-(expdeaths <- lapply(1:length(bau_scens),function(x) sum(-diff(yvals[[x]])*deathspermil[[x]][-1])+yvals[[x]][1]*deathspermil[[x]][1]))
-# total deaths per year
-lapply(expdeaths,function(x) x/1e3*(50*1e6*ncountries))
 
 for(bau_scen in 1:nbscens){
   colind <- rank(yvals[[bau_scen]])%in%c(round(sample_size/4):round(3*sample_size/4))
   p1 <- p + geom_point(aes(x=deathspermil[[bau_scen]],y=yvals[[bau_scen]],colour=colind),alpha=1,size=1.5,show.legend = F) +
     scale_colour_manual(values=c(`FALSE`='chocolate3',`TRUE`='midnightblue'))
-  ggsave(p1,filename=paste0('results/exceedance-',bau_names[bau_scen],'.png'))
+  ggsave(p1,filename=paste0('temp_results/exceedance-',bau_names[bau_scen],'.png'))
   print(quantile(deathspermil[[bau_scen]],c(1,3)/4))
   print(quantile(yvals[[bau_scen]],c(1,3)/4))
 }
@@ -273,7 +271,7 @@ p <- ggplot(data.frame(y=1-(prob_bulk+(1-prob_bulk)*exceedance_probs),x=deathsx,
   theme_bw(base_size=16) +
   labs(x='Deaths per thousand population',y='Exceedance probability')
 p
-ggsave(p,filename='results/bootstrapmarani.png',width=6,height=5)
+ggsave(p,filename='temp_results/bootstrapmarani.png',width=6,height=5)
 
 
 ## probabilities of synthetic pandemics ##################################
@@ -394,7 +392,7 @@ for(bau_scen in 1:nbscens){
   expvaltab <- expvals[,paste0(signif(quantile(LIR,c(1,3)/4),2),collapse='--\u200B'),by=.(from,to)]
   expvaltab$from <- NULL
   colnames(expvaltab) <- c('Scenario',bau_names[bau_scen])
-  saveRDS(expvaltab,paste0('results/expvals_',bau_names[bau_scen],'.Rds'))
+  saveRDS(expvaltab,paste0('temp_results/expvals_',bau_names[bau_scen],'.Rds'))
   write.csv(unique(expvals[,.(from,to,LQ,UQ)]),paste0('../results/Delta_LIR_IQR_pc_GDP_',bau_names[bau_scen],'.csv'),row.names = F, quote = F)
   
   # collate expected costs of each scenario
@@ -407,7 +405,7 @@ for(bau_scen in 1:nbscens){
   absscencosts[,LQ:=signif(quantile(LIR,c(1)/4),2),by=.(scenario)]
   absscencosts[,UQ:=signif(quantile(LIR,c(3)/4),2),by=.(scenario)]
   scencosttab <- absscencosts[,paste0(signif(quantile(LIR,c(1,3)/4),2),collapse='--'),by=.(scenario)]
-  saveRDS(scencosttab,paste0('results/expvals_scenarios.Rds'))
+  saveRDS(scencosttab,paste0('temp_results/expvals_scenarios.Rds'))
   write.csv(unique(absscencosts[,.(scenario,LQ,UQ)]),paste0('../results/LIR_IQR_pc_GDP',bau_names[bau_scen],'.csv'),row.names = F, quote = F)
   # }
   
@@ -421,6 +419,7 @@ for(bau_scen in 1:nbscens){
   ## probability sars
   
   ps = as.data.frame(gpdparams)[['p_sars']]
+  cat('probability SARS:\n')
   print(summary(ps))
   horizon_end = as.numeric(format(Sys.Date(),'%Y')) + timehor
   ps_th <- expNevents <- p_two_or_more <- c()
@@ -468,7 +467,7 @@ for(bau_scen in 1:nbscens){
       # multiplication happens later so divide costs by timehor before adding to LIR
       expvalplot$LIRplus[expvalplot$to==costscens[i]] = expvals$LIR[expvals$to==costscens[i]] - 
         respcostpcGDP * eventsperyear * discountingweight
-      print(summary(respcostpcGDP * expNevents * discountingweight))
+      # print(summary(respcostpcGDP * expNevents * discountingweight))
       # one-time cost plus annual costs, discounted over time horizon
       qs = quantile(scenocosts + scenacosts * discountedth, c(1,3)/4)
       alllq[i] = qs[1]
@@ -524,7 +523,7 @@ for(bau_scen in 1:nbscens){
     cscheme = "plasma"
     dom$scencol = factor(dom$scencol,
                          levels=c('bpsv','capres','ssv200','ssv100','eq'),
-                         labels=c('BPSV', '365 days','200 days','100 days', 'Equality + Delivery'))
+                         labels=c('BPSV', '365 days','200 days','100 days', 'Equality'))
     
     (domplot = ggplot(dom) + 
         geom_hline(yintercept=0,linewidth=1.25,colour='grey') +
@@ -692,8 +691,8 @@ decades = c('thirty','forty','fifty','sixty','seventy','eighty','ninety','one hu
 rownames(absvalues) <- paste0(c(rep(paste0('Once in ',decades,' years'),each=nbscens),rep('Expectation',nbscens)),', ',bau_names)
 names(valuetablist) <- names(exlist)
 plotlist[[2]]
-saveRDS(plotlist[[1]] +  p1 + p2 + plot_layout(ncol = 2),'results/exXbars.Rds')
-saveRDS(list(valuetablist,absvalues),'results/exXvalues.Rds')
+saveRDS(plotlist[[1]] +  p1 + p2 + plot_layout(ncol = 2),'temp_results/exXbars.Rds')
+saveRDS(list(valuetablist,absvalues),'temp_results/exXvalues.Rds')
 write.csv(absvalues,'../results/counterfactual.csv')
 
 ggsave(plotlist[[1]] +  p1 + p2 + plot_layout(ncol = 2), filename='../results/ex30bar.png',height=6.5,width=9)
@@ -755,8 +754,6 @@ write.csv(redopcc,'../results/Delta_LIR_IQR_pc_counterfactual_return.csv',row.na
 
 
 ## voi #######################
-
-source('evppifunctions.R')
 
 outcomes = list(expvals,absscencosts)
 varnames = c('value','cost')
