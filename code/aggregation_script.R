@@ -141,7 +141,7 @@ for(i in 1:ncountries){
 
 ## get marani epidemic / pandemic dataset #########################
 
-xlsxdata <- readxl::read_xlsx('../../mevd/Epidemics dataset 21 March 2021.xlsx',n_max = 541)[,1:8]
+xlsxdata <- readxl::read_xlsx('data/Epidemics dataset 21 March 2021.xlsx',n_max = 541)[,1:8]
 colnames(xlsxdata)[2:5] <- c('yearstart','yearend','deaths','pop')
 # fix bug
 xlsxdata$deaths[xlsxdata$deaths==1800] <- 1.8
@@ -389,8 +389,8 @@ for(bau_scen in 1:nbscens){
   colnames(expvals) <- c('to','from','value')
   setDT(expvals)
   expvals[,LIR:=as.numeric(value)*average_vsl/(average_gdp*ncountries) * 100]
-  expvals[,LQ:=signif(quantile(LIR,c(1)/4),2),by=.(from,to)]
-  expvals[,UQ:=signif(quantile(LIR,c(3)/4),2),by=.(from,to)]
+  expvals[,LQ:=(quantile(LIR,c(1)/4)),by=.(from,to)]
+  expvals[,UQ:=(quantile(LIR,c(3)/4)),by=.(from,to)]
   expvaltab <- dcast(expvals[,paste0(signif(quantile(LIR,c(1,3)/4),2),collapse='--{}'),by=.(from,to)],formula=from~to,fill='')
   expvaltab <- expvals[,paste0(signif(quantile(LIR,c(1,3)/4),2),collapse='--\u200B'),by=.(from,to)]
   expvaltab$from <- NULL
@@ -405,11 +405,11 @@ for(bau_scen in 1:nbscens){
   colnames(absscencosts) <- c('scenario','cost')
   setDT(absscencosts)
   absscencosts[,LIR:=as.numeric(cost)*average_vsl/(average_gdp*ncountries) * 100]
-  absscencosts[,LQ:=signif(quantile(LIR,c(1)/4),2),by=.(scenario)]
-  absscencosts[,UQ:=signif(quantile(LIR,c(3)/4),2),by=.(scenario)]
+  absscencosts[,LQ:=(quantile(LIR,c(1)/4)),by=.(scenario)]
+  absscencosts[,UQ:=(quantile(LIR,c(3)/4)),by=.(scenario)]
   scencosttab <- absscencosts[,paste0(signif(quantile(LIR,c(1,3)/4),2),collapse='--'),by=.(scenario)]
   saveRDS(scencosttab,paste0('temp_results/expvals_scenarios.Rds'))
-  write.csv(unique(absscencosts[,.(scenario,LQ,UQ)]),paste0('../results/LIR_IQR_pc_GDP',bau_names[bau_scen],'.csv'),row.names = F, quote = F)
+  write.csv(unique(absscencosts[,.(scenario,LQ,UQ)]),paste0('../results/LIR_IQR_pc_GDP_',bau_names[bau_scen],'.csv'),row.names = F, quote = F)
   # }
   
   # plot LIR vs Delta LIR as % of counterfactual
@@ -634,8 +634,8 @@ for(ex in 1:length(tens)){
                              c(c('YLL','GDP','Education')[3],bau_names[refsl],scenname,printval3))
       value4 <- bootsls$slvalue[oneinXindex]
       ## index 1 of absvaluelist is cost. (2 is deaths)
-      printval <- paste0(signif(quantile(value4/absvaluelist[[1]]*100,c(1,3)/4),2),collapse='--')
-      printvalabs <- paste0(signif(quantile(value4,c(1,3)/4),2),collapse='--')
+      printval <- paste0((quantile(value4/absvaluelist[[1]]*100,c(1,3)/4)),collapse='--')
+      printvalabs <- paste0((quantile(value4,c(1,3)/4)),collapse='--')
       valuetabcounter <- rbind(valuetabcounter,c(bau_names[refsl],scenname,printval))
       valuetabgdp <- rbind(valuetabgdp,c(bau_names[refsl],scenname,printvalabs))
       newcolname <- paste0('val',refsl,'to',j)

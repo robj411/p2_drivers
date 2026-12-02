@@ -1,6 +1,10 @@
 
-if(!file.exists('process_results.R')){
-  setwd(getSrcDirectory(function(){})[1])
+# directories
+
+for (d in c("temp_results",
+            "impact_model/store/outputs",
+            "impact_model/store/differences")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
 # get costs and deliveries

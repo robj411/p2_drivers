@@ -1010,10 +1010,16 @@ valuetabcounter[,mu:=NULL]
 
 # for(i in 2) valuetabcounter[[i]] <- gsub('\\.','·',valuetabcounter[[i]])
 
+strtosignif = function(x){
+  y = signif(as.numeric(strsplit(x, '--')[[1]]),2)
+  paste0(y, collapse='--')
+}
+
 valuetabcom = cbind(Return=valuetabcounter$Counterfactual,
                     Scenario=valuetabcounter$Scenario,
-                    pccounter=valuetabcounter$Value,
-                    pcgdp=valuetabgdp$Value)
+                    pccounter=sapply(valuetabcounter$Value, strtosignif),
+                    pcgdp=sapply(valuetabgdp$Value, strtosignif))
+rownames(valuetabcom) <- NULL
 
 # subvaluetab <- valuetabcounter[,!colnames(valuetabcounter)%in%scenario_names[-c(scen_to_keep)]]
 lg <- paste0('Value of vaccine investments in the event of a one-in-X-years pandemic (percent of counterfactual). \\label{tab:ex100}')
