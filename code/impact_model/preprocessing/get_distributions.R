@@ -57,25 +57,25 @@ labsh_distributions <- data.frame(parameter_name='labsh',
                                   `Parameter 2`=sapply(list(llmic,umic,hic),function(x)x$estimate[['shape2']]))
 
 ## bmi ##########################
-print('bmi')
-
-bmi <- read.csv(file.path(datapath,'bmidata.csv'),stringsAs=F)
-bmi <- subset(bmi,Dim1=='Both sexes'&!is.na(FactValueNumeric))
-setDT(bmi)
-bmi[,latest:=max(Period),by=Location]
-bmi <- bmi[Period==latest,colnames(bmi)%in%c('SpatialDimValueCode','Location','FactValueNumeric'),with=F]
-
-bmi <- left_join(bmi,incomelevels,by=c('SpatialDimValueCode'="Country.Code"))
-
-hic <- fitdistr(subset(bmi,!is.na(FactValueNumeric)&IncomeGroup=='High income')$FactValueNumeric,"normal")
-umic <- fitdistr(subset(bmi,!is.na(FactValueNumeric)&IncomeGroup%in%c('Upper middle income'))$FactValueNumeric,"normal")
-llmic <- fitdistr(subset(bmi,!is.na(FactValueNumeric)&IncomeGroup%in%c('Lower middle income','Low income'))$FactValueNumeric,"normal")
-
-bmi_distributions <- data.frame(parameter_name='bmi',
-                                igroup=c('LLMIC','UMIC','HIC'),
-                                distribution='norminv',
-                                `Parameter 1`=sapply(list(llmic,umic,hic),function(x)x$estimate[['mean']]),
-                                `Parameter 2`=sapply(list(llmic,umic,hic),function(x)x$estimate[['sd']]))
+# print('bmi')
+# 
+# bmi <- read.csv(file.path(datapath,'bmidata.csv'),stringsAs=F)
+# bmi <- subset(bmi,Dim1=='Both sexes'&!is.na(FactValueNumeric))
+# setDT(bmi)
+# bmi[,latest:=max(Period),by=Location]
+# bmi <- bmi[Period==latest,colnames(bmi)%in%c('SpatialDimValueCode','Location','FactValueNumeric'),with=F]
+# 
+# bmi <- left_join(bmi,incomelevels,by=c('SpatialDimValueCode'="Country.Code"))
+# 
+# hic <- fitdistr(subset(bmi,!is.na(FactValueNumeric)&IncomeGroup=='High income')$FactValueNumeric,"normal")
+# umic <- fitdistr(subset(bmi,!is.na(FactValueNumeric)&IncomeGroup%in%c('Upper middle income'))$FactValueNumeric,"normal")
+# llmic <- fitdistr(subset(bmi,!is.na(FactValueNumeric)&IncomeGroup%in%c('Lower middle income','Low income'))$FactValueNumeric,"normal")
+# 
+# bmi_distributions <- data.frame(parameter_name='bmi',
+#                                 igroup=c('LLMIC','UMIC','HIC'),
+#                                 distribution='norminv',
+#                                 `Parameter 1`=sapply(list(llmic,umic,hic),function(x)x$estimate[['mean']]),
+#                                 `Parameter 2`=sapply(list(llmic,umic,hic),function(x)x$estimate[['sd']]))
 
 ## hosp capacity #####################
 print('hosp capacity')
@@ -501,7 +501,7 @@ source('workplace_related_contacts.R')
                                   labsh_distributions,
                                   gdp_to_gnippp_distributions,
                                   Hmax_distributions,
-                                  bmi_distributions,
+                                  # bmi_distributions,
                                   # pt_distributions,
                                   tourism_pointiness,
                                   sec_to_international,
