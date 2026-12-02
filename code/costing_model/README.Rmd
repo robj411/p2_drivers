@@ -1186,7 +1186,7 @@ Table: (\#tab:delcosts) Literature review of global and country-specific deliver
 
 
 
-
+# Unit costs
 
 ```{r}
 
@@ -1487,6 +1487,7 @@ setorder(unitplot,timing, category, type)
 if (!knitr::is_html_output()) {
   cat(pander(unitplot[,-c(1:3)],caption=lg, missing = ""))
 }
+write.csv(unitplot[,c(4:6,1:3)], file='../../results/unit_costs.csv',row.names = F)
 
 ```
 

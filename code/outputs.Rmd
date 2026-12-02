@@ -176,8 +176,9 @@ for(s in 1:nScen){
   iqrs[[s]]$deliverypc = (with(costtab, get_to_print(quantile(100*ssv_delivery_undiscounted/totalundiscounted,quants),flag=1)))
   iqrs[[s]]$procpc = (with(costtab, get_to_print(quantile(100*ssv_proc_undiscounted/totalundiscounted,quants),flag=1)))
   tosave <- t(sapply(costtab,function(x)quantile(x,c(.25,.75))))
-  rownames(tosave) = newrownames[rownames(tosave)]
-  xlsx::write.xlsx(tosave,file = savetabpath,sheetName=scenario_names[s], append=(s>1),row.names = T)
+  # rownames(tosave) = newrownames[rownames(tosave)]
+  tosave2 = cbind(Cost=newrownames[rownames(tosave)], tosave)
+  xlsx::write.xlsx(tosave2,file = savetabpath,sheetName=scenario_names[s], append=(s>1),row.names = F)
 }
 printtab = do.call(cbind,iqrs)
 colnames(printtab) = scenario_names
@@ -200,6 +201,8 @@ if (!knitr::is_html_output(excludes = "markdown")) {
 expvals1 <- readRDS('temp_results/expvals_BAU.Rds')
 resulttab = data.frame(Scenario=expvals1$Scenario, Upfront=NA, Annual=NA, Response=NA, LIR=expvals1$BAU)
 
+saveexcel = list()
+for(i in 1:3) saveexcel[[i]] = data.frame(X25=numeric(nScen-1),X75=numeric(nScen-1),row.names=scenario_names[-1])
 for(s in 1:nScen){ #c(1,10)){# 
   
   thisscen = scenario_results[[s]]
@@ -217,11 +220,21 @@ for(s in 1:nScen){ #c(1,10)){#
     diffallannual = allannual - bauallannual
     diffallresp = allresp - bauallresp
     
-    resulttab$Upfront[s-1] = get_to_print(quantile(diffallupfront,quants))
-    resulttab$Annual[s-1] = get_to_print(quantile(diffallannual,quants))
-    resulttab$Response[s-1] = get_to_print(quantile(diffallresp,quants))
+    upfrontq = quantile(diffallupfront,quants)
+    annualq = quantile(diffallannual,quants)
+    respq = quantile(diffallresp,quants)
+    
+    saveexcel[[1]][s-1,] = upfrontq
+    saveexcel[[2]][s-1,] = annualq
+    saveexcel[[3]][s-1,] = respq
+    
+    resulttab$Upfront[s-1] = get_to_print(upfrontq)
+    resulttab$Annual[s-1] = get_to_print(annualq)
+    resulttab$Response[s-1] = get_to_print(respq)
   }
 }
+
+for(i in 1:3) xlsx::write.xlsx(saveexcel[[i]],file = "../results/costs_vs_bau.xlsx",sheetName=c('Upfront','Annual','Response')[i], append=(i>1),row.names = T)
 
 lg = 'All scenario results compared to BAU.'
 if (!knitr::is_html_output(excludes = "markdown")) {
@@ -500,7 +513,7 @@ vioplot$variable <- factor(vioplot$variable,
 ```{r tabres0,echo=F,warning=F,message=F,results='asis'}
 
 meltmeantab <- c()
-allallresults <- tabresall <- data.frame()
+allallresults <- tabresall <- tabresfullall <- data.frame()
 nsamples <- nrow(results)
 vsls <- gdps <- p <- topresults <- list()
 for(sl in scenario_levels){
@@ -602,18 +615,28 @@ for(sl in scenario_levels){
                           education=paste0(round(mean(School/Cost*100),1),collapse='--\u200B'),
                           gdp=paste0(round(mean(GDP_loss/Cost*100),1),collapse='--\u200B')
                           ),by=.(Policy,igroup)]
-  colnames(tabres) <- c('Policy','Income group','Total loss','YLL','Education','GDP')
+  tabresfull <- allresults[iqr==T,list(costs=paste0((range(Cost)),collapse=' to '),
+                          yll=paste0((mean(YLL/Cost*100)),collapse=' to '),
+                          education=paste0((mean(School/Cost*100)),collapse=' to '),
+                          gdp=paste0((mean(GDP_loss/Cost*100)),collapse=' to ')
+                          ),by=.(Policy,igroup)]
+  colnames(tabres) <- colnames(tabresfull) <- c('Policy','Income group','Total loss','YLL','Education','GDP')
   tabres$Scenario <- scenario
+  tabresfull$Scenario <- scenario
   tabresall <- rbind(tabresall,tabres)
-  
+  tabresfullall <- rbind(tabresfullall,tabresfull)
 
 }
 
 tabresall$Policy <- factor(tabresall$Policy,levels=c(newpolicies,'Loss minimising'))
 tabresall$`Income group` <- factor(tabresall$`Income group`,levels=c(income_levels,'Loss minimising'))
 setorder(tabresall,Scenario,`Income group`,Policy)
-# tabresall[,Scenario:=paste0(`SARS-X vaccine`,' days, ',c('no BPSV','BPSV')[BPSV]),by=.(`SARS-X vaccine`,BPSV)]
 tabresall <- cbind(tabresall[,7],tabresall[,-c(7)])
+tabresfullall$Policy <- factor(tabresfullall$Policy,levels=c(newpolicies,'Loss minimising'))
+tabresfullall$`Income group` <- factor(tabresfullall$`Income group`,levels=c(income_levels,'Loss minimising'))
+setorder(tabresfullall,Scenario,`Income group`,Policy)
+tabresfullall <- cbind(tabresfullall[,7],tabresfullall[,-c(7)])
+write.csv(tabresfullall, file = '../results/LIR_by_policy.csv', row.names = F)
 lg <- paste0('Results for all policies, scenarios and country types. Mean values and 95% prediction intervals. \\label{tab:tabresall}')
 # if (!knitr::is_html_output(excludes = "markdown")) { 
 #   cat(pander(tabresall,caption=lg))
@@ -846,15 +869,20 @@ meantab <- setDT(difflist)[,.(yll=mean(YLL),
 difflist[,IQR:=rank(Cost)%in%c(round(nsamples/4):round(3*nsamples/4)),by=.(fromscen,toscen,igroup)]
 tabres <- setDT(difflist)[IQR==T,list(costs=paste0(signif(range(Cost),2),collapse='--\u200B')
                         ),by=.(fromscen,toscen,igroup)]
-# tabres <- dcast(tabres,formula=igroup+fromscen~toscen,value.var = 'costs',fill = '')
-
 tabres[,igroup:=factor(igroup,levels=c('LLMIC','UMIC','HIC'))]
 setorder(tabres,igroup,fromscen)
 tabres <- subset(tabres, fromscen!='BAU2')
 tabres$fromscen = NULL
 colnames(tabres)[1:2] <- c('Scenario','Income group')
 
-# write.csv(tabres,'results/Delta_LIR_IQR_IL.csv',row.names = F, quote = F)
+tabresfull <- setDT(difflist)[IQR==T,list(costs=paste0((range(Cost)),collapse=' to ')
+                        ),by=.(fromscen,toscen,igroup)]
+tabresfull[,igroup:=factor(igroup,levels=c('LLMIC','UMIC','HIC'))]
+setorder(tabresfull,igroup,fromscen)
+tabresfull <- subset(tabresfull, fromscen!='BAU2')
+tabresfull$fromscen = NULL
+colnames(tabresfull) <- c('Scenario','Income group','Delta LIR')
+write.csv(tabresfull,'../results/Delta_LIR_IQR_IL.csv',row.names = F, quote = F)
 
 # subtabres <- subset(tabres,`From scenario`%in%bau_names)[,!colnames(tabres)%in%scenario_names[-c(scen_to_keep)],with=F]
 

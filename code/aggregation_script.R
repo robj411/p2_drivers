@@ -290,7 +290,7 @@ abscostslist <- lapply(costsamples,function(x) rowSums(x)*average_vsl/(average_g
 samples_for_pgpd <- with(subset(xlsxdata,Location=='World'),deaths/pop*1000)
 boot <- 10000; uval <- 1.05; lval <- 0.95
 allyvals <- abscosttab <- list()
-expvalues <- data.frame()
+expvalues <- expvaluesunr <- data.frame()
 for(bau_scen in 1:nbscens){
   abscosts <- abscostslist[[bau_scen]]
   deathspermil <- deathspermillist[[bau_scen]]
@@ -378,6 +378,9 @@ for(bau_scen in 1:nbscens){
   expvalues <- rbind(expvalues,
                      c(paste0(signif(quantile(costests,c(1,3)/4),2),collapse='--'), 
                        paste0(signif(quantile(deathests,c(1,3)/4),2),collapse='--')))
+  expvaluesunr <- rbind(expvaluesunr,
+                     c(paste0((quantile(costests,c(1,3)/4)),collapse=' to '), 
+                       paste0((quantile(deathests,c(1,3)/4)),collapse=' to ')))
   colnames(gpdparams) <- c('sigmau','xi','mu','p_bulk','p_sars')
   
   # collate expected values (Delta LIR)
@@ -586,7 +589,7 @@ for(j in 1:ncscens){
 tens = seq(30,100,by=10)
 plotlist <- list()
 valuetablist <- list()
-absvalues <- s11lir <- data.frame()
+absvalues <- s11lir <- absvaluesunr <- data.frame()
 for(ex in 1:length(tens)){
   allvaluesil <- allvaluescost <- valuetabcounter <- valuetabgdp <- data.frame()
   for(refsl in 1:nbscens){
@@ -596,6 +599,8 @@ for(ex in 1:length(tens)){
     absvaluelist <- lapply(list(abscostslist[[refsl]],deathspermillist[[refsl]]),function(x)rep(x,boot)[oneinXindex])
     absvaluesummary <- sapply(absvaluelist,function(x)paste0(signif(quantile(x,c(1,3)/4),2),collapse='--'))
     absvalues <- rbind(absvalues,absvaluesummary)
+    absvalueunrounded <- sapply(absvaluelist,function(x)paste0((quantile(x,c(1,3)/4)),collapse=' to '))
+    absvaluesunr <- rbind(absvaluesunr,absvalueunrounded)
     for(j in 1:ncscens){
       # j = scen_to_keep[ji]
       scenname = just_scen_names[j]
@@ -685,15 +690,16 @@ for(ex in 1:length(tens)){
   
 }
 colnames(s11lir) <- c('Counterfactual','Probability','LIR')
-colnames(absvalues) <- colnames(expvalues) <- c('LIR, % global GDP','Deaths per thousand')
+colnames(absvalues) <- colnames(expvalues) <- colnames(absvaluesunr) <- colnames(expvaluesunr) <- c('LIR, % global GDP','Deaths per thousand')
 absvalues <- rbind(absvalues,expvalues)
+absvaluesunr <- rbind(absvaluesunr,expvaluesunr)
 decades = c('thirty','forty','fifty','sixty','seventy','eighty','ninety','one hundred')
-rownames(absvalues) <- paste0(c(rep(paste0('Once in ',decades,' years'),each=nbscens),rep('Expectation',nbscens)),', ',bau_names)
+rownames(absvalues) <- rownames(absvaluesunr) <- paste0(c(rep(paste0('Once in ',decades,' years'),each=nbscens),rep('Expectation',nbscens)),', ',bau_names)
 names(valuetablist) <- names(exlist)
 plotlist[[2]]
 saveRDS(plotlist[[1]] +  p1 + p2 + plot_layout(ncol = 2),'temp_results/exXbars.Rds')
-saveRDS(list(valuetablist,absvalues),'temp_results/exXvalues.Rds')
-write.csv(absvalues,'../results/counterfactual.csv')
+saveRDS(list(valuetablist,absvalues,absvaluesunr),'temp_results/exXvalues.Rds')
+write.csv(absvaluesunr,'../results/counterfactual.csv')
 
 ggsave(plotlist[[1]] +  p1 + p2 + plot_layout(ncol = 2), filename='../results/ex30bar.png',height=6.5,width=9)
 
