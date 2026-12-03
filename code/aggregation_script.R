@@ -5,6 +5,7 @@ if(!file.exists('evppifunctions.R')){
   setwd(getSrcDirectory(function(){})[1])
 }
 
+set.seed(1)
 source('evppifunctions.R')
 setwd('impact_model')
 source('process_results.R')
@@ -232,7 +233,7 @@ for(bau_scen in 1:nbscens){
   colind <- rank(yvals[[bau_scen]])%in%c(round(sample_size/4):round(3*sample_size/4))
   p1 <- p + geom_point(aes(x=deathspermil[[bau_scen]],y=yvals[[bau_scen]],colour=colind),alpha=1,size=1.5,show.legend = F) +
     scale_colour_manual(values=c(`FALSE`='chocolate3',`TRUE`='midnightblue'))
-  ggsave(p1,filename=paste0('temp_results/exceedance-',bau_names[bau_scen],'.png'))
+  ggsave(p1,filename=paste0('../results/exceedance-',bau_names[bau_scen],'.png'))
   print(quantile(deathspermil[[bau_scen]],c(1,3)/4))
   print(quantile(yvals[[bau_scen]],c(1,3)/4))
 }
@@ -271,7 +272,7 @@ p <- ggplot(data.frame(y=1-(prob_bulk+(1-prob_bulk)*exceedance_probs),x=deathsx,
   theme_bw(base_size=16) +
   labs(x='Deaths per thousand population',y='Exceedance probability')
 p
-ggsave(p,filename='temp_results/bootstrapmarani.png',width=6,height=5)
+ggsave(p,filename='../results/bootstrapmarani.png',width=6,height=5)
 
 
 ## probabilities of synthetic pandemics ##################################
@@ -576,11 +577,11 @@ for(j in 1:ncscens){
       bootsls[[thisval]] <- rep(value,boot)
       # bootsls[[j]][[refsl]][[thisval]] <- rep(value,boot)
     }
-    saveRDS( bootsls, paste0('tmp/bootsls',j,'-',refsl,'.Rds'))
+    saveRDS( bootsls, paste0('temp_results/bootsls',j,'-',refsl,'.Rds'))
     for(i in 1:length(samplefracs)){
       ilvalue <- rowSums(slvaluelist[[j]][[refsl]]$slvalue[,(index[i]+1):index[i+1]])
       value <- rowSums(slvaluelist[[j]][[refsl]]$slvalue)
-      saveRDS(rep(ilvalue/value*100,boot),paste0('tmp/ilevelvals',j,'-',refsl,'-',i,'.Rds'))
+      saveRDS(rep(ilvalue/value*100,boot),paste0('temp_results/ilevelvals',j,'-',refsl,'-',i,'.Rds'))
       #ilevelvals[[j]][[refsl]][[i]] <- rep(ilvalue/value*100,boot)
     }
   }
@@ -606,9 +607,9 @@ for(ex in 1:length(tens)){
       scenname = just_scen_names[j]
       # :(j-1)
       # refsl = scen_to_keep[refsli]
-      ilevelvals1 = readRDS(paste0('tmp/ilevelvals',j,'-',refsl,'-1.Rds'))
-      ilevelvals2 = readRDS(paste0('tmp/ilevelvals',j,'-',refsl,'-2.Rds'))
-      ilevelvals3 = readRDS(paste0('tmp/ilevelvals',j,'-',refsl,'-3.Rds'))
+      ilevelvals1 = readRDS(paste0('temp_results/ilevelvals',j,'-',refsl,'-1.Rds'))
+      ilevelvals2 = readRDS(paste0('temp_results/ilevelvals',j,'-',refsl,'-2.Rds'))
+      ilevelvals3 = readRDS(paste0('temp_results/ilevelvals',j,'-',refsl,'-3.Rds'))
       # in sl
       value1 <- ilevelvals1#[[j]][[refsl]][[1]] 
       printval1 <- quantile(value1[oneinXindex],c(1:3)/4,na.rm=T)
@@ -621,7 +622,7 @@ for(ex in 1:length(tens)){
                            c(income_levels[2],bau_names[refsl],scenname,printval2),
                            c(income_levels[3],bau_names[refsl],scenname,printval3))
       
-      bootsls = readRDS(paste0('tmp/bootsls',j,'-',refsl,'.Rds'))
+      bootsls = readRDS(paste0('temp_results/bootsls',j,'-',refsl,'.Rds'))
       value1 <- bootsls$ylls/bootsls$slvalue*100 
       printval1 <- quantile(value1[oneinXindex],c(1:3)/4,na.rm=T)
       value2 <- bootsls$gdploss/bootsls$slvalue*100 
