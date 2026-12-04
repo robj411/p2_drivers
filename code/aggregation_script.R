@@ -428,15 +428,16 @@ for(bau_scen in 1:nbscens){
   horizon_end = as.numeric(format(Sys.Date(),'%Y')) + timehor
   ps_th <- expNevents <- p_two_or_more <- c()
   for(i in 1:boot){
-    peryear = sample(ps[i],timehor,replace=T)
+    # peryear = sample(ps[i],timehor,replace=T)
+    peryear = rep(ps[i],timehor)
     expNevents[i] = sum(peryear*1/30)
     ps_th[i] = 1-prod(1-1/30*peryear)
-    p_two_or_more[i] = 1 - pbinom(1,size=timehor,prob = 1/30*peryear[1])
+    # p_two_or_more[i] = 1 - pbinom(1,size=timehor,prob = 1/30*peryear[1])
   }
   cat('probability of at least one event\n')
   print(summary(ps_th))
-  cat('probability of at least two events\n')
-  print(summary(p_two_or_more))
+  # cat('probability of at least two events\n')
+  # print(summary(p_two_or_more))
   cat('expected number of events\n')
   print(summary(expNevents))
   
